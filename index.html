@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <!-- =========================================================================
+         [จุดแก้ไขที่ 1] ชื่อแท็บเบราว์เซอร์ & Meta Tags สำหรับแชร์ลิงก์ (LINE / FB / X)
+         - แก้ข้อความใน content="..." ให้เป็นชื่อร้านและคำอธิบายของนักเรียน
+         - og:image ต้องเป็นลิงก์รูปภาพตรง (https://...png หรือ .jpg) ที่เปิดสาธารณะได้
+    ========================================================================= -->
+    <title>🌸 Pastel Cozy Shop — Demo Dashboard</title>
+    <meta name="description" content="หน้าเว็บตัวอย่างสำหรับคอร์สเรียน — รวมช่องทางชำระเงิน รีวิวลูกค้า และช่องทางติดต่อร้านจำลอง">
+
+    <!-- Open Graph (Facebook / LINE / Discord) -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="🌸 Pastel Cozy Shop — Demo Dashboard">
+    <meta property="og:description" content="ตัวอย่างหน้ารวมช่องทางโอนเงิน รีวิวน่ารักๆ และช่องทางติดต่อร้านจำลอง">
+    <meta property="og:image" content="https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1200&h=630&q=80">
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="🌸 Pastel Cozy Shop — Demo Dashboard">
+    <meta name="twitter:description" content="ตัวอย่างหน้ารวมช่องทางโอนเงิน รีวิวน่ารักๆ และช่องทางติดต่อร้านจำลอง">
+    <meta name="twitter:image" content="https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1200&h=630&q=80">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <!-- Firebase Compat Libraries -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=M+PLUS+Rounded+1c:wght@300;400;500;700;800&family=Mitr:wght@300;400;500;600&display=swap');
+
+        /* =====================================================================
+           ตัวแปรรวมสีธีมหลักของเว็บ (Theme CSS Variables)
+           - ค่าเหล่านี้จะถูกอัปเดตอัตโนมัติจาก THEME_CONFIG ในส่วน JavaScript
+           ===================================================================== */
+        :root {
+            --theme-bg-start: #FFF0F9;
+            --theme-bg-mid: #FFDEF6;
+            --theme-bg-end: #F8C8DC;
+            --theme-surface: #FFFFFF;
+            --theme-surface-soft: #FFF5F8;
+            --theme-surface-tint: #FFF9FB;
+            --theme-border: #FFE6EE;
+            --theme-border-soft: #FFF0F4;
+            --theme-text-main: #7A6669;
+            --theme-text-muted: #A89599;
+            --theme-text-subtle: #B899A0;
+            --theme-accent: #D870B8;
+            --theme-accent-soft: #E07A93;
+            --theme-badge-bg: #FFF3F7;
+            --theme-slip-bg: #F8C8DC;
+            --theme-slip-text: #7A4B62;
+            --theme-slip-border: #F5B8D3;
+            --theme-toast-bg: #A88690;
+        }
+
+
+        * {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            list-style: none !important;
+            list-style-type: none !important;
+            box-sizing: border-box;
+        }
+
+        *::marker {
+            display: none !important;
+            content: "" !important;
+        }
+
+        body {
+            font-family: 'M PLUS Rounded 1c', 'Mitr', sans-serif;
+            background: linear-gradient(-45deg, var(--theme-bg-start, #FFF0F9), var(--theme-bg-mid, #FFDEF6), var(--theme-surface-soft, #FFF5F8), var(--theme-bg-end, #F8C8DC));
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            margin: 0;
+            overflow: hidden;
+            position: relative;
+            color: var(--theme-text-main, #7A6669);
+            transition: background 0.5s ease;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes floatParticle {
+            0% { transform: translateY(-5vh) rotate(0deg) scale(0.7); opacity: 0; }
+            20% { opacity: 0.85; }
+            80% { opacity: 0.85; }
+            100% { transform: translateY(105vh) rotate(180deg) scale(1); opacity: 0; }
+        }
+
+        .cafe-drop {
+            position: fixed;
+            font-size: 18px;
+            animation: floatParticle linear forwards;
+            z-index: 10;
+            pointer-events: none;
+            filter: drop-shadow(0 2px 4px rgba(220, 190, 180, 0.35));
+        }
+
+        .viewport-wrapper {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            padding: 12px;
+        }
+
+        .device-container {
+            width: 100%;
+            max-width: 410px;
+            height: 96vh;
+            height: 96dvh;
+            max-height: 890px;
+            background: linear-gradient(145deg, var(--theme-bg-mid, #FFDEF6) 0%, var(--theme-surface, #FFFFFF) 40%, var(--theme-surface-soft, #FFF5F8) 100%);
+            position: relative;
+            border-radius: 40px;
+            border: 6px solid #FFFFFF;
+            box-shadow: 0 15px 45px -10px rgba(180, 150, 140, 0.25), 0 0 20px rgba(245, 235, 230, 0.5);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            z-index: 20;
+            -webkit-mask-image: -webkit-radial-gradient(white, black);
+            transform: translateZ(0);
+        }
+
+        @media (min-width: 768px) {
+            .device-container {
+                height: 92vh;
+                height: 92dvh;
+                border-radius: 44px;
+                border: 8px solid #FFFFFF;
+                box-shadow: 0 20px 50px rgba(255, 200, 215, 0.2);
+            }
+        }
+
+        .status-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 44px;
+            padding: 12px 22px 4px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--theme-text-muted, #A89599);
+            font-size: 0.85rem;
+            font-weight: 700;
+            z-index: 90;
+            background: transparent;
+            pointer-events: auto;
+        }
+
+        .mini-music-btn {
+            background: var(--theme-surface-soft, #FFF5F8);
+            border: 1px solid var(--theme-border, #FFE6EE);
+            color: var(--theme-accent-soft, #E595A9);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.78rem;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(255, 180, 200, 0.12);
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .mini-music-btn:active {
+            transform: scale(0.92);
+        }
+
+        .mini-music-btn.playing {
+            background: #FFEBF1;
+            color: #E07A93;
+            border-color: #FFD1DF;
+            animation: pulseGlow 2.5s infinite;
+        }
+
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 0 0 rgba(255, 209, 223, 0.6); }
+            70% { box-shadow: 0 0 0 8px rgba(255, 209, 223, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 209, 223, 0); }
+        }
+
+        .horizontal-cover-widget {
+            position: relative;
+            margin: 48px 18px 10px 18px;
+            border-radius: 24px;
+            overflow: hidden;
+            height: 165px;
+            background-color: var(--theme-surface-soft, #FFF5F8);
+            box-shadow: 0 8px 20px rgba(255, 180, 200, 0.1), inset 0 0 0 1px #FFF0F4;
+            transition: transform 0.3s ease;
+            z-index: 40;
+        }
+
+        .horizontal-cover-widget:hover {
+            transform: translateY(-2px);
+        }
+
+        .cover-bg-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            filter: brightness(1) contrast(0.98);
+        }
+
+        .screen {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 0 18px 20px 18px;
+            position: relative;
+            scrollbar-width: none;
+        }
+        .screen::-webkit-scrollbar {
+            display: none;
+        }
+
+        .app-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+            padding-top: 4px;
+            padding-bottom: 24px;
+        }
+
+        .app-card {
+            background: var(--theme-surface, #FFFFFF);
+            border-radius: 24px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(255, 180, 200, 0.05);
+            border: 1px solid var(--theme-border-soft, #FFF0F4);
+            transition: all 0.25s ease;
+            position: relative;
+        }
+
+        .app-card:active {
+            transform: scale(0.97);
+            background: var(--theme-surface-soft, #FFF5F8);
+        }
+
+        .app-icon {
+            width: 54px;
+            height: 54px;
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.4rem;
+            color: #B899A0;
+            background-color: var(--theme-badge-bg, #FFF3F7);
+            border: 1px solid var(--theme-border, #FFE6EE);
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .app-info {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            flex-grow: 1;
+        }
+
+        .app-name {
+            color: var(--theme-text-main, #7A6669);
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .detail-view {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, var(--theme-bg-mid, #FFDEF6) 0%, var(--theme-surface, #FFFFFF) 40%, var(--theme-surface-soft, #FFF5F8) 100%);
+            z-index: 80;
+            transform: translateX(100%);
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+            border-radius: inherit;
+            overflow: hidden;
+        }
+
+        .detail-view.active {
+            transform: translateX(0);
+        }
+
+        .detail-header {
+            padding-top: 46px;
+            padding-bottom: 14px;
+            padding-left: 16px;
+            padding-right: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(180deg, rgba(255, 222, 246, 0.95) 0%, rgba(255, 245, 251, 0.85) 75%, rgba(255, 245, 251, 0) 100%);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: none;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            width: 100%;
+        }
+
+        .back-btn {
+            font-size: 0.82rem;
+            color: var(--theme-text-muted, #A89599);
+            background: var(--theme-surface-soft, #FFF5F8);
+            padding: 7px 14px;
+            border-radius: 18px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+            border: 1px solid var(--theme-border, #FFE6EE);
+            transition: transform 0.2s;
+            flex-shrink: 0;
+        }
+        .back-btn:active {
+            transform: scale(0.92);
+        }
+
+        .detail-title {
+            flex: 1;
+            padding: 0 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
+            min-width: 0;
+        }
+
+        .detail-header-spacer {
+            width: 85px;
+            flex-shrink: 0;
+        }
+
+        .list-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 18px;
+            padding-bottom: 40px;
+        }
+
+        .list-item {
+            background-color: #FFFFFF;
+            border-radius: 20px;
+            padding: 16px 18px;
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(255, 180, 200, 0.05);
+            border: 1px solid var(--theme-border-soft, #FFF0F4);
+            width: 100%;
+        }
+
+        .number-text {
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--theme-text-main, #7A6669);
+            letter-spacing: 0.3px;
+        }
+
+        .copy-btn {
+            background: var(--theme-surface-soft, #FFF5FB);
+            color: var(--theme-accent, #D870B8);
+            border: 1px solid var(--theme-border, #FFE6EE);
+            border-radius: 12px;
+            padding: 6px 14px;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.75rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .copy-btn:active {
+            transform: scale(0.92);
+            background: #FFDEF6;
+            color: var(--theme-text-main, #7A6669);
+        }
+
+        .btn-copy-slip {
+            background: var(--theme-slip-bg, #F8C8DC);
+            color: var(--theme-slip-text, #7A4B62);
+            font-weight: 700;
+            border: 1px solid var(--theme-slip-border, #F5B8D3);
+            box-shadow: 0 4px 12px rgba(248, 200, 220, 0.35);
+            transition: all 0.2s ease;
+        }
+
+        .btn-copy-slip:hover {
+            background: #F6BFD6;
+            color: #6A3E53;
+        }
+
+        .btn-copy-slip:active {
+            transform: scale(0.96);
+            background: #F4B3CE;
+        }
+
+        .profile-img-container {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 3px solid #FFF3F7;
+            padding: 3px;
+            background: white;
+            box-shadow: 0 8px 20px rgba(255, 180, 200, 0.12);
+            margin: 0 auto 12px auto;
+        }
+
+        .profile-img-container img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(122, 102, 105, 0.4);
+            backdrop-filter: blur(4px);
+            z-index: 150;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: var(--theme-surface, #FFFFFF);
+            width: 90%;
+            max-width: 370px;
+            border-radius: 28px;
+            padding: 24px 20px;
+            box-shadow: 0 15px 35px rgba(255, 180, 200, 0.2);
+            border: 1px solid var(--theme-border, #FFE6EE);
+            transform: scale(0.9);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+
+        .home-indicator {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 4px;
+            background-color: #FFDFE9;
+            border-radius: 10px;
+            z-index: 90;
+        }
+
+        .toast-notification {
+            position: absolute;
+            top: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--theme-toast-bg, #A88690);
+            color: #FFFFFF;
+            padding: 9px 20px;
+            border-radius: 24px;
+            box-shadow: 0 8px 20px rgba(168, 134, 144, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            z-index: 100;
+            transition: top 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .toast-notification.show {
+            top: 52px;
+        }
+
+        .japanese-sub-font {
+            font-family: 'Fredoka', 'M PLUS Rounded 1c', sans-serif;
+        }
+
+        .review-input, .review-textarea {
+            user-select: auto;
+        }
+    
+        /* Theme-wide component colors: all major surfaces follow THEME_CONFIG. */
+        .device-container {
+            background: linear-gradient(145deg, var(--theme-bg-mid) 0%, var(--theme-surface) 42%, var(--theme-surface-soft) 100%);
+            border-color: var(--theme-border) !important;
+        }
+        .detail-view {
+            background: linear-gradient(145deg, var(--theme-bg-mid) 0%, var(--theme-surface) 42%, var(--theme-surface-soft) 100%);
+        }
+        .detail-header {
+            background: linear-gradient(180deg,
+                color-mix(in srgb, var(--theme-bg-mid) 95%, transparent) 0%,
+                color-mix(in srgb, var(--theme-surface-soft) 85%, transparent) 75%,
+                transparent 100%);
+        }
+        .list-item, .review-card, .app-card, .modal-content {
+            background-color: var(--theme-surface) !important;
+            border-color: var(--theme-border-soft) !important;
+            color: var(--theme-text-main);
+        }
+        .app-icon {
+            background-color: var(--theme-badge-bg) !important;
+            border-color: var(--theme-border) !important;
+            color: var(--theme-accent-soft) !important;
+        }
+        .back-btn, .copy-btn {
+            background-color: var(--theme-surface-soft);
+            color: var(--theme-accent);
+            border-color: var(--theme-border);
+        }
+        .home-indicator {
+            background-color: var(--theme-border);
+        }
+        .profile-img-container {
+            border-color: var(--theme-border);
+            background: var(--theme-surface);
+        }
+        .modal-overlay {
+            background: color-mix(in srgb, var(--theme-text-main) 42%, transparent);
+        }
+        .toast-notification {
+            background: var(--theme-toast-bg);
+            color: var(--theme-surface);
+        }
+
+    </style>
+</head>
+<body id="pageBody">
+
+    <!-- =========================================================================
+         [จุดแก้ไขที่ 2] เพลงพื้นหลัง (MP3 URL)
+         - เปลี่ยนลิงก์ใน src="..." เป็นไฟล์เพลง MP3 ของนักเรียน (หรือลบแท็ก <source> ออกถ้าไม่ใช้เพลง)
+    ========================================================================= -->
+    <audio id="bgMusic" loop preload="auto">
+        <!-- ใส่ลิงก์ไฟล์ MP3 ตัวอย่างหรือเพลงของนักเรียนที่นี่ -->
+        <source src="" type="audio/mpeg">
+    </audio>
+
+    <!-- หน้าต่าง Popup เขียนรีวิว -->
+    <div class="modal-overlay" id="reviewModal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-sm font-bold text-[#7A6669]"><i class="fas fa-pencil-alt text-pink-300 mr-1"></i> เขียนรีวิวความประทับใจ</h3>
+                <button onclick="closeReviewModal()" class="w-7 h-7 rounded-full bg-[#FFF5F8] text-[#A89599] flex items-center justify-center text-xs font-bold border border-[#FFE6EE]">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <input type="text" id="reviewName" placeholder="ชื่อของลูกค้า" class="review-input w-full mb-3 p-2.5 rounded-xl bg-[#FFF5F8] border border-[#FFE6EE] text-sm text-[#7A6669] outline-none focus:border-[#E07A93] focus:ring-1 focus:ring-[#E07A93] transition-all placeholder:text-[#D6C2C7]">
+
+            <input type="text" id="reviewChannel" placeholder="ประเภทสินค้า (เช่น แอพพรี , นิวแอค )" class="review-input w-full mb-3 p-2.5 rounded-xl bg-[#FFF5F8] border border-[#FFE6EE] text-sm text-[#7A6669] outline-none focus:border-[#E07A93] focus:ring-1 focus:ring-[#E07A93] transition-all placeholder:text-[#D6C2C7]">
+
+            <textarea id="reviewComment" placeholder="เขียนข้อความรีวิวหรือความประทับใจ..." rows="3" class="review-textarea w-full mb-3 p-2.5 rounded-xl bg-[#FFF5F8] border border-[#FFE6EE] text-sm text-[#7A6669] outline-none focus:border-[#E07A93] focus:ring-1 focus:ring-[#E07A93] transition-all resize-none placeholder:text-[#D6C2C7]"></textarea>
+
+            <!-- ช่องเลือกรูปรีวิว (อัปโหลดขึ้น Cloudinary ทุกระดับดาว) -->
+            <div class="mb-3 p-2.5 rounded-xl bg-[#FFF9FB] border border-[#FFF0F4]">
+                <label class="text-[11px] font-bold text-[#A89599] block mb-1.5">
+                    <i class="far fa-image text-pink-300 mr-1"></i> แนบรูปรีวิว (ไม่บังคับ)
+                </label>
+                <input type="file" id="reviewPhotoFile" accept="image/*" onchange="previewReviewPhoto(this)"
+                    class="w-full text-xs text-[#A89599] file:mr-3 file:py-1.5 file:px-3.5 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#FFE6EE] file:text-[#D870B8] hover:file:bg-[#FFD6E5] transition-colors cursor-pointer outline-none">
+                <img id="reviewPhotoPreview" src="" alt="Preview" class="hidden mt-2 w-full h-28 object-cover rounded-xl border border-[#FFE6EE]">
+            </div>
+
+            <div class="mb-3 flex items-center justify-between bg-[#FFF9FB] p-2.5 rounded-xl border border-[#FFF0F4]">
+                <span class="text-xs font-bold text-[#A89599]">ให้คะแนน:</span>
+                <div class="inline-flex gap-1.5" id="starSelection">
+                    <i class="fas fa-star text-gray-300 text-lg cursor-pointer transition-colors" onclick="setRating(1)"></i>
+                    <i class="fas fa-star text-gray-300 text-lg cursor-pointer transition-colors" onclick="setRating(2)"></i>
+                    <i class="fas fa-star text-gray-300 text-lg cursor-pointer transition-colors" onclick="setRating(3)"></i>
+                    <i class="fas fa-star text-gray-300 text-lg cursor-pointer transition-colors" onclick="setRating(4)"></i>
+                    <i class="fas fa-star text-gray-300 text-lg cursor-pointer transition-colors" onclick="setRating(5)"></i>
+                </div>
+            </div>
+
+            <!-- ช่องบังคับแนบหลักฐานเมื่อให้ 1-2 ดาว -->
+            <div id="evidenceContainer" class="hidden mb-4 p-3 bg-red-50 rounded-xl border border-red-100">
+                <label class="text-[11px] font-bold text-red-400 block mb-2"><i class="fas fa-exclamation-circle mr-1"></i>รบกวนลูกค้า กรุณาแนบหลักฐานการซื้อขายเพื่อให้ทางร้านได้ตรวจสอบ ปรับปรุงและแก้ไขค่ะ 🙏</label>
+                <input type="file" id="evidenceFile" accept="image/*" class="w-full text-xs text-[#A89599] file:mr-3 file:py-1.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-red-100 file:text-red-500 hover:file:bg-red-200 transition-colors cursor-pointer outline-none">
+            </div>
+
+            <button id="submitBtn" onclick="submitReview()" class="w-full bg-[#D870B8] text-white font-bold py-3 rounded-xl shadow-sm active:scale-95 transition-transform text-sm flex justify-center items-center gap-2">
+                <i class="fas fa-paper-plane" id="submitIcon"></i> <span id="submitText">ส่งรีวิว</span>
+            </button>
+        </div>
+    </div>
+
+    
+    <!-- หน้าต่าง Login แอดมิน (เปิดโดยกดไอคอนดาวข้างนาฬิกา) -->
+    <div class="modal-overlay" id="adminLoginModal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-sm font-bold text-[#7A6669]"><i class="fas fa-user-shield text-pink-300 mr-1"></i> โหมดแอดมิน (จัดการรีวิว)</h3>
+                <button onclick="closeAdminLoginModal()" class="w-7 h-7 rounded-full bg-[#FFF5F8] text-[#A89599] flex items-center justify-center text-xs font-bold border border-[#FFE6EE]">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <p class="text-[11px] text-[#A89599] mb-3 leading-relaxed">กรอกรหัสผ่านแอดมินเพื่อเข้าสู่โหมดแก้ไขและลบรีวิวของลูกค้าค่ะ</p>
+            <input type="password" id="adminPassInput" placeholder="กรอกรหัสผ่านแอดมิน" onkeydown="if(event.key==='Enter') verifyAdminLogin()" class="review-input w-full mb-3 p-2.5 rounded-xl bg-[#FFF5F8] border border-[#FFE6EE] text-sm text-[#7A6669] outline-none focus:border-[#E07A93] focus:ring-1 focus:ring-[#E07A93] transition-all placeholder:text-[#D6C2C7]">
+            <button onclick="verifyAdminLogin()" class="w-full bg-[#D870B8] text-white font-bold py-2.5 rounded-xl shadow-sm active:scale-95 transition-transform text-sm flex justify-center items-center gap-2">
+                <i class="fas fa-key"></i> เข้าสู่ระบบแอดมิน
+            </button>
+        </div>
+    </div>
+
+    <!-- หน้าต่างแก้ไขรีวิวสำหรับแอดมิน -->
+    <div class="modal-overlay" id="editReviewModal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-sm font-bold text-[#7A6669]"><i class="fas fa-edit text-pink-300 mr-1"></i> แก้ไขรีวิว</h3>
+                <button onclick="closeEditReviewModal()" class="w-7 h-7 rounded-full bg-[#FFF5F8] text-[#A89599] flex items-center justify-center text-xs font-bold border border-[#FFE6EE]">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <input type="text" id="editReviewName" placeholder="ชื่อของลูกค้า" class="review-input w-full mb-3 p-2.5 rounded-xl bg-[#FFF5F8] border border-[#FFE6EE] text-sm text-[#7A6669] outline-none focus:border-[#E07A93] focus:ring-1 focus:ring-[#E07A93] transition-all placeholder:text-[#D6C2C7]">
+            <input type="text" id="editReviewChannel" placeholder="ประเภทสินค้า" class="review-input w-full mb-3 p-2.5 rounded-xl bg-[#FFF5F8] border border-[#FFE6EE] text-sm text-[#7A6669] outline-none focus:border-[#E07A93] focus:ring-1 focus:ring-[#E07A93] transition-all placeholder:text-[#D6C2C7]">
+            <textarea id="editReviewComment" placeholder="ข้อความรีวิว" rows="3" class="review-textarea w-full mb-3 p-2.5 rounded-xl bg-[#FFF5F8] border border-[#FFE6EE] text-sm text-[#7A6669] outline-none focus:border-[#E07A93] focus:ring-1 focus:ring-[#E07A93] transition-all resize-none placeholder:text-[#D6C2C7]"></textarea>
+            <div class="mb-4 flex items-center justify-between bg-[#FFF9FB] p-2.5 rounded-xl border border-[#FFF0F4]">
+                <span class="text-xs font-bold text-[#A89599]">คะแนน:</span>
+                <div class="inline-flex gap-1.5" id="editStarSelection">
+                    <i class="fas fa-star text-gray-300 text-lg cursor-pointer transition-colors" onclick="setEditRating(1)"></i>
+                    <i class="fas fa-star text-gray-300 text-lg cursor-pointer transition-colors" onclick="setEditRating(2)"></i>
+                    <i class="fas fa-star text-gray-300 text-lg cursor-pointer transition-colors" onclick="setEditRating(3)"></i>
+                    <i class="fas fa-star text-gray-300 text-lg cursor-pointer transition-colors" onclick="setEditRating(4)"></i>
+                    <i class="fas fa-star text-gray-300 text-lg cursor-pointer transition-colors" onclick="setEditRating(5)"></i>
+                </div>
+            </div>
+            <button id="saveEditBtn" onclick="saveEditedReview()" class="w-full bg-[#D870B8] text-white font-bold py-3 rounded-xl shadow-sm active:scale-95 transition-transform text-sm flex justify-center items-center gap-2">
+                <i class="fas fa-save"></i> บันทึกการแก้ไข
+            </button>
+        </div>
+    </div>
+
+    <div class="viewport-wrapper">
+        <div class="device-container">
+
+            <div style="position: absolute; width: 220px; height: 220px; background: #FFF0F5; border-radius: 50%; filter: blur(60px); top: -50px; left: -50px; z-index: 0; opacity: 0.7;"></div>
+            <div style="position: absolute; width: 240px; height: 240px; background: var(--theme-surface-soft, #FFF5F8); border-radius: 50%; filter: blur(70px); bottom: 40px; right: -70px; z-index: 0; opacity: 0.8;"></div>
+
+            <!-- Status Bar -->
+            <div class="status-bar">
+                <span id="clock"><i id="adminStarTrigger" onclick="openAdminLoginModal()" title="Admin" class="far fa-star text-pink-300 mr-1.5 cursor-pointer"></i><span id="clockTime">12:00</span></span>
+                <div class="flex gap-3 items-center text-xs">
+                    <button class="mini-music-btn" id="miniMusicBtn" onclick="togglePlay()" title="เปิด/ปิด เพลงบรรยากาศ">
+                        <i class="fas fa-music text-[11px]" id="miniMusicIcon"></i>
+                    </button>
+                    <i class="fas fa-wifi text-[#D6C2C7]"></i>
+                    <i class="fas fa-battery-full text-sm text-[#D6C2C7]"></i>
+                </div>
+            </div>
+
+            <!-- Toast Alert Notification -->
+            <div class="toast-notification" id="toastAlert">
+                <i class="fas fa-check-circle text-pink-100" id="toastIcon"></i>
+                <span id="toastText">คัดลอกข้อมูลเรียบร้อยแล้วค่ะ</span>
+            </div>
+
+            <!-- Cover Image Widget -->
+            <div class="horizontal-cover-widget" id="coverWidget">
+                <img src="https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1200&h=630&q=80"
+                     alt="Demo Cover Image"
+                     class="cover-bg-image"
+                     id="coverImg">
+            </div>
+
+            <!-- =========================================================================
+                 [จุดแก้ไขที่ 3] ชื่อร้านและข้อความต้อนรับหน้าแรก
+            ========================================================================= -->
+            <div class="screen" id="homeScreen">
+                <div class="text-center my-3 relative z-10">
+                    <div class="inline-flex items-center gap-1.5 bg-[#FFF3F7] px-3.5 py-1 rounded-full border border-[#FFE6EE] text-[#E07A93] text-[10px] font-bold mb-1.5 shadow-sm tracking-wide japanese-sub-font">
+                        <span>✨ Demo Store Template</span>
+                    </div>
+                    <h1 class="text-2xl font-extrabold text-[#7A6669] tracking-tight mt-1 mb-1">
+                        🌸 Pastel Cozy Shop
+                    </h1>
+                    <p class="text-[11px] text-[#B899A0] mt-0.5 font-medium whitespace-pre-line">
+                        ตัวอย่างหน้าร้านสำหรับฝึกแก้โค้ดและอัปโหลดขึ้นเว็บจริง
+                    </p>
+                </div>
+
+                <!-- Cards Grid (สร้างอัตโนมัติจากข้อมูลด้านล่าง) -->
+                <div class="app-grid relative z-10" id="appGrid"></div>
+            </div>
+
+            <!-- Detailed Sub-page View -->
+            <div class="detail-view" id="detailView">
+                <div class="detail-header">
+                    <div class="back-btn" onclick="closeDetail()">
+                        <i class="fas fa-chevron-left"></i>
+                        <span>ย้อนกลับ</span>
+                    </div>
+                    <div class="detail-title" id="detailTitle"></div>
+                    <div class="detail-header-spacer"></div>
+                </div>
+
+                <div class="list-container" id="listContainer"></div>
+                <div class="home-indicator"></div>
+            </div>
+
+            <div class="home-indicator"></div>
+        </div>
+    </div>
+
+    <script>
+
+        // =====================================================================
+        // 🎨 THEME CONFIG (ตัวแปรรวมสีธีมหลักของเว็บ - แก้ไม่กี่บรรทัดเปลี่ยนได้ทั้งเว็บ) 🎨
+        // - เปลี่ยนโค้ดสี HEX ด้านล่าง แล้วรีเฟรชหน้าเว็บเพื่อดูผลลัพธ์ทันที
+        // - ตัวอย่างโทนฟ้าพาสเทล: bgStart: "#EBF8FF", bgMid: "#D6F0FF", bgEnd: "#BCE3FA", accent: "#4A90C2", accentSoft: "#6BA8D4"
+        // - ตัวอย่างโทนม่วงพาสเทล: bgStart: "#F6F0FF", bgMid: "#E8DCFF", bgEnd: "#D6C4FF", accent: "#8E63CE", accentSoft: "#A580DC"
+        // =====================================================================
+        const THEME_CONFIG = {
+            bgStart: "#FFF0F9",
+            bgMid: "#FFDEF6",
+            bgEnd: "#F8C8DC",
+            surface: "#FFFFFF",
+            surfaceSoft: "#FFF5F8",
+            surfaceTint: "#FFF9FB",
+            border: "#FFE6EE",
+            borderSoft: "#FFF0F4",
+            textMain: "#7A6669",
+            textMuted: "#A89599",
+            textSubtle: "#B899A0",
+            accent: "#D870B8",
+            accentSoft: "#E07A93",
+            badgeBg: "#FFF3F7",
+            slipBg: "#F8C8DC",
+            slipText: "#7A4B62",
+            slipBorder: "#F5B8D3",
+            toastBg: "#A88690"
+        };
+
+        function applyThemeConfig() {
+            const root = document.documentElement;
+
+            const varMap = {
+                "--theme-bg-start": THEME_CONFIG.bgStart,
+                "--theme-bg-mid": THEME_CONFIG.bgMid,
+                "--theme-bg-end": THEME_CONFIG.bgEnd,
+                "--theme-surface": THEME_CONFIG.surface,
+                "--theme-surface-soft": THEME_CONFIG.surfaceSoft,
+                "--theme-surface-tint": THEME_CONFIG.surfaceTint,
+                "--theme-border": THEME_CONFIG.border,
+                "--theme-border-soft": THEME_CONFIG.borderSoft,
+                "--theme-text-main": THEME_CONFIG.textMain,
+                "--theme-text-muted": THEME_CONFIG.textMuted,
+                "--theme-text-subtle": THEME_CONFIG.textSubtle,
+                "--theme-accent": THEME_CONFIG.accent,
+                "--theme-accent-soft": THEME_CONFIG.accentSoft,
+                "--theme-badge-bg": THEME_CONFIG.badgeBg,
+                "--theme-slip-bg": THEME_CONFIG.slipBg,
+                "--theme-slip-text": THEME_CONFIG.slipText,
+                "--theme-slip-border": THEME_CONFIG.slipBorder,
+                "--theme-toast-bg": THEME_CONFIG.toastBg
+            };
+
+            Object.entries(varMap).forEach(([cssVar, value]) => {
+                if (typeof value === "string" && value.trim()) {
+                    root.style.setProperty(cssVar, value.trim());
+                }
+            });
+
+            // แปลงสีที่ฝังอยู่ใน Tailwind classes ให้ผูกกับสีธีม
+            // ครอบคลุมทั้งสีเดิมในหน้าเว็บและสีที่ใช้ใน HTML ซึ่งสร้างภายหลังด้วย JavaScript
+            const colorMap = [
+                ["#7A6669", THEME_CONFIG.textMain],
+                ["#D6C2C7", THEME_CONFIG.textMuted],
+                ["#A89599", THEME_CONFIG.textMuted],
+                ["#B899A0", THEME_CONFIG.textSubtle],
+                ["#D870B8", THEME_CONFIG.accent],
+                ["#E07A93", THEME_CONFIG.accentSoft],
+                ["#E595A9", THEME_CONFIG.accentSoft],
+                ["#FFF5F8", THEME_CONFIG.surfaceSoft],
+                ["#FFF5FB", THEME_CONFIG.surfaceSoft],
+                ["#FFF9FB", THEME_CONFIG.surfaceTint],
+                ["#FAFAFA", THEME_CONFIG.surfaceTint],
+                ["#FFFFFF", THEME_CONFIG.surface],
+                ["#FFF3F7", THEME_CONFIG.badgeBg],
+                ["#FFF3F6", THEME_CONFIG.badgeBg],
+                ["#FFF0F5", THEME_CONFIG.badgeBg],
+                ["#FFE6EE", THEME_CONFIG.border],
+                ["#FFD1DF", THEME_CONFIG.border],
+                ["#FFDFE9", THEME_CONFIG.border],
+                ["#FFD6E5", THEME_CONFIG.border],
+                ["#FFF0F4", THEME_CONFIG.borderSoft],
+                ["#F2EEEE", THEME_CONFIG.borderSoft],
+                ["#FFDEF6", THEME_CONFIG.bgMid],
+                ["#FFF0F9", THEME_CONFIG.bgStart],
+                ["#FFD6F3", THEME_CONFIG.bgMid],
+                ["#FFEBF8", THEME_CONFIG.bgEnd],
+                ["#F8C8DC", THEME_CONFIG.slipBg],
+                ["#F6BFD6", THEME_CONFIG.slipBg],
+                ["#F4B3CE", THEME_CONFIG.slipBg],
+                ["#F5B8D3", THEME_CONFIG.slipBorder],
+                ["#7A4B62", THEME_CONFIG.slipText],
+                ["#6A3E53", THEME_CONFIG.slipText],
+                ["#A88690", THEME_CONFIG.toastBg]
+            ];
+
+            const applyToElement = (element) => {
+                if (!element || typeof element.className !== "string") return;
+                let updated = element.className;
+                colorMap.forEach(([original, replacement]) => {
+                    if (!replacement) return;
+                    updated = updated.split(`[${original}]`).join(`[${replacement}]`);
+                });
+                if (updated !== element.className) element.className = updated;
+            };
+
+            document.querySelectorAll("*").forEach(applyToElement);
+
+            // เนื้อหาที่สร้างทีหลัง เช่น รีวิวและรายการเมนู ก็จะถูกปรับสีให้เข้าธีมด้วย
+            if (!window.__themeClassObserver && document.body) {
+                window.__themeClassObserver = new MutationObserver((mutations) => {
+                    mutations.forEach((mutation) => {
+                        if (mutation.type === "childList") {
+                            mutation.addedNodes.forEach((node) => {
+                                if (node.nodeType === 1) {
+                                    applyToElement(node);
+                                    node.querySelectorAll?.("*").forEach(applyToElement);
+                                }
+                            });
+                        } else if (mutation.type === "attributes" && mutation.target.nodeType === 1) {
+                            applyToElement(mutation.target);
+                        }
+                    });
+                });
+
+                window.__themeClassObserver.observe(document.body, {
+                    childList: true,
+                    subtree: true,
+                    attributes: true,
+                    attributeFilter: ["class"]
+                });
+            }
+        }
+
+        // =========================================================================
+        // [จุดแก้ไขที่ 4] ตั้งค่า FIREBASE (ฐานข้อมูลสำหรับเก็บรีวิว)
+        // - ให้นักเรียนนำ firebaseConfig จากโปรเจกต์ของตัวเองมาวางแทนที่ตรงนี้
+        // - หากยังไม่ใส่ ระบบจะทำงานใน "โหมดจำลอง" ให้อัตโนมัติ ไม่พัง
+        // =========================================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyCVMcrdR6z8iCXP6uFuD8RUxgO23SDEsDI",
+  authDomain: "moogrobq.firebaseapp.com",
+  projectId: "moogrobq",
+  storageBucket: "moogrobq.firebasestorage.app",
+  messagingSenderId: "971101685708",
+  appId: "1:971101685708:web:1669a227cf1d57fce77f69",
+  measurementId: "G-BJ15CPKK4S"
+        };
+
+        // =========================================================================
+        // [จุดแก้ไขที่ 5] ตั้งค่า CLOUDINARY (สำหรับอัปโหลดรูปรีวิว)
+        // - สมัคร Cloudinary -> ดู Cloud Name ที่หน้า Dashboard
+        // - ไปที่ Settings > Upload > Add upload preset -> ตั้ง Signing Mode = Unsigned
+        // - นำชื่อ Cloud Name และ Upload Preset มาใส่ด้านล่างนี้ (มาแก้ทีหลังได้)
+        // =========================================================================
+        const CLOUDINARY_CONFIG = {
+            cloudName: "xgi1jbkf",
+            uploadPreset: "weblink"
+        };
+
+        // =========================================================================
+        // [จุดแก้ไขที่ 6] ตกแต่งรูปปก / พื้นหลัง / ข้อความโน้ตสลิป
+        // =========================================================================
+        const WIDGET_COVER_URL = "https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1200&h=630&q=80"; // รูปแบนเนอร์ตัวอย่างด้านบน
+        const CUSTOM_BACKGROUND_IMAGE = ""; // ใส่ลิงก์รูปพื้นหลัง (ถ้าไม่ใช้ให้เว้นว่าง "")
+        const CUSTOM_BACKGROUND_GRADIENT = `linear-gradient(135deg, ${THEME_CONFIG.bgStart} 0%, ${THEME_CONFIG.bgMid} 50%, ${THEME_CONFIG.bgEnd} 100%)`; // สร้างจาก THEME_CONFIG อัตโนมัติ
+        const NOTE_SLIP_TEXT = "สั่งซื้อกับ Pastel Cozy Shop (ตัวอย่าง)"; // ข้อความโน้ตสลิปให้ลูกค้ากดคัดลอก
+
+        // =========================================================================
+        // [จุดแก้ไขที่ 7] สวิตช์เปิด / ปิด เมนูหลักหน้าแรก (true = แสดง, false = ซ่อน)
+        // - หากนักเรียนคนไหนยังไม่มีระบบรีวิว หรือยังไม่รับโอนหน้าเว็บ ปรับเป็น false ได้เลย
+        // =========================================================================
+        const MENU_VISIBILITY = {
+            payment: true,   // เมนูช่องทางชำระเงิน
+            reviews: true,   // เมนูรีวิวจากลูกค้า
+            contact: true    // เมนูช่องทางการติดต่อ
+        };
+
+        // =========================================================================
+        // [จุดแก้ไขที่ 8] ข้อมูลในแต่ละเมนู (บัญชีธนาคาร / ช่องทางติดต่อ)
+        // - การเพิ่มช่องทางติดต่อ: ก๊อปปี้บรรทัด { label: ..., number: ..., link: ... }, มาวางต่อท้าย
+        // - หากใส่ link: ระบบจะเปิดลิงก์เมื่อกด | หากไม่ใส่ link: ระบบจะขึ้นปุ่ม "คัดลอก" ให้แทน
+        // =========================================================================
+        const categories = [
+            {
+                id: 'payment',
+                mainTitle: 'Payment',
+                subTitle: '( Bank & True money )',
+                icon: 'fas fa-wallet',
+                colorIcon: '#FFF0F5',
+                type: 'payment',
+                items: [
+                    { label: '♡ ธนาคารกสิกรไทย ( KBANK )', number: '000-0-00000-0', detail: 'ชื่อบัญชี : ตัวอย่าง สมมติ' },
+                    { label: '♡ TRUE MONEY WALLET', number: '080-000-0000', detail: 'ชื่อบัญชี : ร้านตัวอย่าง เดโม่' }
+                ]
+            },
+            {
+                id: 'reviews',
+                mainTitle: 'Review',
+                subTitle: '( รีวิวจากลูกค้า )',
+                icon: 'fas fa-heart',
+                colorIcon: '#FFEBF1',
+                type: 'reviews'
+            },
+            {
+                id: 'contact',
+                mainTitle: 'Contact',
+                subTitle: '( ช่องทางการติดต่อ )',
+                icon: 'fas fa-address-book',
+                colorIcon: '#FFF3F6',
+                type: 'contact',
+                profileImage: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&h=400&q=80', // รูปโปรไฟล์ตัวอย่างในหน้า Contact
+                profileName: '🌸 Pastel Cozy Shop',
+                profileBio: 'ติดต่อแอดมินตัวอย่าง (เปลี่ยนข้อมูลได้ในโค้ด)',
+                items: [
+                    { label: '♡ FACEBOOK', number: 'Pastel Cozy Demo', link: 'https://example.com/facebook-demo' },
+                    { label: '♡ INSTAGRAM', number: '@pastelcozy.demo', link: 'https://example.com/ig-demo' },
+                    { label: '♡ LINE', number: '0800000000', link: 'https://example.com/line-demo' },
+                    { label: '♡ LINE OFFICIAL', number: '@demo_shop', link: 'https://example.com/lineoa-demo' }
+                    // ตัวอย่างการเพิ่มช่องทางใหม่ (เอาเครื่องหมาย // ด้านหน้าออกเพื่อใช้งาน):
+                    // { label: '♡ TIKTOK', number: '@pastelcozy.th', link: 'https://example.com/tiktok-demo' },
+                    // { label: '♡ WECHAT ID', number: 'demo_wechat_01' } // ไม่ใส่ link จะกลายเป็นปุ่มกดคัดลอก
+                ]
+            }
+        ];
+
+
+        // =========================================================================
+        // [จุดแก้ไขที่ 9] รหัสผ่านแอดมินสำหรับแก้ไขและลบรีวิว
+        // - เปิดหน้า Login ได้โดยกดที่ไอคอนรูปดาว ⭐ ข้างนาฬิกาด้านบนซ้าย
+        // - เปลี่ยนค่าใน ADMIN_PASSWORD ด้านล่างเพื่อตั้ง/เปลี่ยนรหัสผ่านได้เอง
+        // =========================================================================
+        const ADMIN_PASSWORD = "change-me-1234";
+
+        // =========================================================================
+        // ส่วนระบบการทำงานหลัก (นักเรียนไม่ต้องแก้ไขด้านล่างนี้)
+        // =========================================================================
+        let db = null;
+        if (firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("YOUR_")) {
+            try {
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.firestore();
+                console.log("Firebase initialized successfully.");
+            } catch (error) {
+                console.error("Error initializing Firebase:", error);
+            }
+        } else {
+            console.log("กำลังทำงานในโหมดจำลอง (ยังไม่ได้ตั้งค่า Firebase Config)");
+        }
+
+        function isCloudinaryConfigured() {
+            return (
+                CLOUDINARY_CONFIG.cloudName &&
+                !CLOUDINARY_CONFIG.cloudName.startsWith("YOUR_") &&
+                CLOUDINARY_CONFIG.uploadPreset &&
+                !CLOUDINARY_CONFIG.uploadPreset.startsWith("YOUR_")
+            );
+        }
+
+        async function uploadToCloudinary(file) {
+            const url = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/image/upload`;
+            const formData = new FormData();
+            formData.append("file", file);
+            formData.append("upload_preset", CLOUDINARY_CONFIG.uploadPreset);
+
+            const response = await fetch(url, {
+                method: "POST",
+                body: formData
+            });
+
+            if (!response.ok) {
+                throw new Error("Cloudinary upload failed");
+            }
+
+            const data = await response.json();
+            return data.secure_url;
+        }
+
+        let reviewsData = [];
+
+        function initFirebaseReviews() {
+            if (!db) {
+                reviewsData = [
+                    {
+                        name: 'คุณตัวอย่าง (Demo)',
+                        channel: 'สินค้าตัวอย่าง',
+                        comment: 'นี่คือข้อความรีวิวจำลองสำหรับทดสอบระบบในคอร์สเรียน สามารถแก้ไขหรือลบได้เมื่อล็อกอินแอดมินค่ะ ✨',
+                        rating: 5,
+                        date: '02/12/2026 10:00',
+                        photoUrl: null,
+                        evidence: null
+                    }
+                ];
+                renderReviewsList();
+                return;
+            }
+
+            db.collection("reviews").orderBy("timestamp", "desc").onSnapshot((snapshot) => {
+                reviewsData = [];
+                snapshot.forEach((doc) => {
+                    reviewsData.push({ id: doc.id, ...doc.data() });
+                });
+                renderReviewsList();
+            }, (error) => {
+                console.error("Error fetching reviews:", error);
+                if (reviewsData.length === 0) {
+                    reviewsData = [
+                        {
+                            name: 'คุณพิมลพรรณ',
+                            channel: 'Instagram',
+                            comment: 'ร้านน่ารักมากๆ ค่ะ บริการดี สินค้าคุณภาพดีเกินราคา ส่งไวด้วย ประทับใจมากค่ะ 🤎✨',
+                            rating: 5,
+                            date: '09/09/2026 10:15',
+                            photoUrl: null,
+                            evidence: null
+                        }
+                    ];
+                    renderReviewsList();
+                }
+            });
+        }
+
+        let currentRating = 0;
+        let isPlaying = false;
+        let toastTimeout = null;
+
+        const appGrid = document.getElementById('appGrid');
+        const detailView = document.getElementById('detailView');
+        const detailTitle = document.getElementById('detailTitle');
+        const listContainer = document.getElementById('listContainer');
+        const clockElement = document.getElementById('clock');
+        const miniMusicBtn = document.getElementById('miniMusicBtn');
+        const miniMusicIcon = document.getElementById('miniMusicIcon');
+        const toastAlert = document.getElementById('toastAlert');
+        const toastText = document.getElementById('toastText');
+        const toastIcon = document.getElementById('toastIcon');
+        const reviewModal = document.getElementById('reviewModal');
+        const bgMusic = document.getElementById('bgMusic');
+
+        bgMusic.addEventListener('play', () => updatePlayState(true));
+        bgMusic.addEventListener('pause', () => updatePlayState(false));
+
+        function togglePlay() {
+            if (isPlaying) {
+                bgMusic.pause();
+            } else {
+                bgMusic.play().catch(() => {
+                    console.log("กรุณาแตะหน้าจอ 1 ครั้งก่อนเพื่อให้เบราว์เซอร์อนุญาตเล่นเสียง");
+                });
+            }
+        }
+
+        function updatePlayState(playing) {
+            isPlaying = playing;
+            if (playing) {
+                miniMusicBtn.classList.add('playing');
+                miniMusicIcon.className = "fas fa-compact-disc fa-spin text-[#E07A93]";
+            } else {
+                miniMusicBtn.classList.remove('playing');
+                miniMusicIcon.className = "fas fa-music text-[#E595A9]";
+            }
+        }
+
+        function showToast(message, iconClass = "fa-check-circle") {
+            clearTimeout(toastTimeout);
+            toastText.textContent = message;
+            toastIcon.className = `fas ${iconClass} text-pink-100`;
+            toastAlert.classList.add('show');
+            toastTimeout = setTimeout(() => { toastAlert.classList.remove('show'); }, 2400);
+        }
+
+        function applyBackground() {
+            const body = document.getElementById('pageBody');
+            if (!body) return;
+
+            if (CUSTOM_BACKGROUND_IMAGE && CUSTOM_BACKGROUND_IMAGE.trim() !== "") {
+                body.style.background = `url('${CUSTOM_BACKGROUND_IMAGE}') center/cover no-repeat fixed`;
+                body.style.backgroundSize = "cover";
+                body.style.animation = "none";
+                return;
+            }
+
+            // หากไม่ได้ใช้รูปพื้นหลัง จะใช้สีจาก THEME_CONFIG ทั้งสามค่าเสมอ
+            body.style.background = `linear-gradient(135deg, ${THEME_CONFIG.bgStart} 0%, ${THEME_CONFIG.bgMid} 50%, ${THEME_CONFIG.bgEnd} 100%)`;
+            body.style.backgroundSize = "400% 400%";
+            body.style.animation = "gradientBG 15s ease infinite";
+        }
+
+        function initAppGrid() {
+            appGrid.innerHTML = '';
+            categories.forEach(category => {
+                // เช็กสวิตช์เปิด/ปิดเมนูจาก MENU_VISIBILITY
+                if (MENU_VISIBILITY[category.id] === false) return;
+
+                const card = document.createElement('div');
+                card.className = 'app-card';
+                card.onclick = () => openCategory(category);
+
+                card.innerHTML = `
+                    <div class="app-icon" style="background: ${category.colorIcon}">
+                        <i class="${category.icon}"></i>
+                    </div>
+                    <div class="app-info overflow-hidden">
+                        <div class="app-name truncate">${category.mainTitle}</div>
+                        <div class="text-[11px] text-[#B899A0] mt-0.5 font-medium truncate">${category.subTitle.replace(/[()]/g, '').trim()}</div>
+                    </div>
+                    <div class="text-[#E07A93] opacity-50 text-sm">
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                `;
+                appGrid.appendChild(card);
+            });
+        }
+
+        function openCategory(category) {
+            detailTitle.innerHTML = `
+                <div class="w-full text-center truncate text-[15px] font-bold text-[#7A6669] leading-tight">${category.mainTitle}</div>
+                <div class="w-full text-center truncate text-[11px] text-[#B899A0] font-medium mt-0.5">${category.subTitle}</div>
+            `;
+            listContainer.innerHTML = '';
+
+            if (category.type === 'payment') {
+                renderListItems(category.items);
+
+                const noteSlipDiv = document.createElement('div');
+                noteSlipDiv.className = 'mt-4';
+
+                noteSlipDiv.innerHTML = `
+                    <div class="bg-[#FFF5FB] p-4 rounded-2xl border border-[#FFDEF6] text-center shadow-sm relative overflow-hidden">
+                        <div class="absolute -top-3 -right-3 text-4xl opacity-10">🌸</div>
+                        <h4 class="text-[13px] font-bold text-[#7A6669] mb-2 flex justify-center items-center gap-1.5"><i class="fas fa-receipt text-[#D870B8]"></i> ✿   Note slip   🍮𓈒🌷</h4>
+                        <p class="text-[11px] text-[#A89599] font-medium bg-white py-2.5 px-4 rounded-xl border border-[#FFDEF6] inline-block">${NOTE_SLIP_TEXT}</p>
+                    </div>
+                    <div class="mt-3">
+                        <button onclick="copyToClipboard('${NOTE_SLIP_TEXT}', event)" class="btn-copy-slip w-full py-3.5 rounded-2xl flex items-center justify-center gap-2 text-sm">
+                            <i class="far fa-copy text-sm"></i> คัดลอกโน้ตสลิป
+                        </button>
+                    </div>
+                `;
+                listContainer.appendChild(noteSlipDiv);
+            }
+            else if (category.type === 'reviews') {
+                const reviewBanner = document.createElement('div');
+                reviewBanner.innerHTML = `
+                    <div class="bg-gradient-to-r from-[#FFF0F9] to-[#FFDEF6] p-4 rounded-2xl border border-pink-100/60 mb-4 text-center shadow-sm">
+                        <h3 class="text-sm font-bold text-[#7A6669] mb-1.5"><i class="fas fa-heart text-[#D870B8] mr-1"></i>♡༷  Heart warming space</h3>
+                        <p class="text-[11px] text-[#A89599] mb-3 leading-relaxed">ּ ִ 𖦹 เค้าฝาก ⸝⸝ รีวิวให้เค้าทีเน้อ 🗯️𓈒 เพื่อเป็นกำลังใจให้ทางร้านน้า 🩷</p>
+                        <button onclick="openReviewModal()" class="bg-[#D870B8] text-white font-bold py-2.5 px-5 rounded-xl text-xs shadow-sm active:scale-95 transition-transform inline-flex items-center gap-1.5">
+                            <i class="fas fa-pencil-alt"></i> เขียนรีวิว
+                        </button>
+                    </div>
+                    <div id="reviewsListContainer"></div>
+                `;
+                listContainer.appendChild(reviewBanner);
+                renderReviewsList();
+            }
+            else if (category.type === 'contact') {
+                const profileContainer = document.createElement('div');
+                profileContainer.innerHTML = `
+                    <div class="text-center mb-5 mt-1">
+                        <div class="profile-img-container">
+                            <img src="${category.profileImage}" alt="Profile Picture">
+                        </div>
+                        <h2 class="text-base font-bold text-[#7A6669]">${category.profileName || '🌸 Pastel Cozy Shop'}</h2>
+                        <p class="text-[11px] text-[#A89599] font-medium mt-1">${category.profileBio || 'ตัวอย่างหน้าร้านสำหรับคอร์สเรียน'}</p>
+                    </div>
+                `;
+                listContainer.appendChild(profileContainer);
+                renderListItems(category.items);
+            }
+
+            detailView.classList.add('active');
+        }
+
+        function openReviewModal() { reviewModal.classList.add('active'); }
+        function closeReviewModal() { reviewModal.classList.remove('active'); }
+
+        function previewReviewPhoto(input) {
+            const preview = document.getElementById('reviewPhotoPreview');
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    preview.src = e.target.result;
+                    preview.classList.remove('hidden');
+                };
+                reader.readAsDataURL(input.files[0]);
+            } else {
+                preview.src = '';
+                preview.classList.add('hidden');
+            }
+        }
+
+        function resizeImage(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.src = e.target.result;
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        const maxWidth = 600;
+                        const scaleSize = maxWidth / img.width;
+                        canvas.width = maxWidth;
+                        canvas.height = img.height * scaleSize;
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.6));
+                    };
+                };
+            });
+        }
+
+        function setRating(rating) {
+            currentRating = rating;
+            const stars = document.querySelectorAll('#starSelection i');
+            stars.forEach((star, index) => {
+                if (index < rating) {
+                    star.classList.remove('text-gray-300');
+                    star.classList.add('text-yellow-400', 'drop-shadow-sm');
+                } else {
+                    star.classList.remove('text-yellow-400', 'drop-shadow-sm');
+                    star.classList.add('text-gray-300');
+                }
+            });
+            const evidenceContainer = document.getElementById('evidenceContainer');
+            if (rating > 0 && rating <= 2) { evidenceContainer.classList.remove('hidden'); }
+            else { evidenceContainer.classList.add('hidden'); }
+        }
+
+        function resetSubmitButton() {
+            const submitBtn = document.getElementById('submitBtn');
+            const submitText = document.getElementById('submitText');
+            const submitIcon = document.getElementById('submitIcon');
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-70');
+            submitIcon.className = 'fas fa-paper-plane';
+            submitText.textContent = 'ส่งรีวิว';
+        }
+
+        async function submitReview() {
+            const name = document.getElementById('reviewName').value.trim();
+            const channel = document.getElementById('reviewChannel').value.trim();
+            const comment = document.getElementById('reviewComment').value.trim();
+            const photoInput = document.getElementById('reviewPhotoFile');
+            const fileInput = document.getElementById('evidenceFile');
+            const submitBtn = document.getElementById('submitBtn');
+            const submitText = document.getElementById('submitText');
+            const submitIcon = document.getElementById('submitIcon');
+
+            if (!name || !channel || !comment || currentRating === 0) {
+                showToast("รบกวนกรอกข้อมูลและข้อความรีวิวให้ครบถ้วนนะคะ", "fa-exclamation-circle");
+                return;
+            }
+            if (currentRating <= 2 && fileInput.files.length === 0) {
+                showToast("กรุณาแนบรูปหลักฐานการซื้อขายให้กับทางร้านด้วยน้าคะ", "fa-exclamation-circle");
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-70');
+            submitIcon.className = 'fas fa-spinner fa-spin';
+            submitText.textContent = 'กำลังส่งข้อมูล...';
+
+            try {
+                // อัปโหลดรูปรีวิวไปที่ Cloudinary (ถ้าลูกค้าแนบรูป)
+                let photoUrl = null;
+                if (photoInput && photoInput.files.length > 0) {
+                    if (!isCloudinaryConfigured()) {
+                        showToast("ยังไม่ได้ตั้งค่า Cloudinary ค่ะ", "fa-exclamation-circle");
+                        resetSubmitButton();
+                        return;
+                    }
+                    submitText.textContent = 'กำลังอัปโหลดรูป...';
+                    photoUrl = await uploadToCloudinary(photoInput.files[0]);
+                }
+
+                // จัดการรูปหลักฐานกรณีให้ 1-2 ดาว (ใช้ Cloudinary ถ้าตั้งค่าแล้ว หรือย่อรูปสำรอง)
+                let evidenceUrl = null;
+                if (fileInput.files.length > 0) {
+                    if (isCloudinaryConfigured()) {
+                        evidenceUrl = await uploadToCloudinary(fileInput.files[0]);
+                    } else {
+                        evidenceUrl = await resizeImage(fileInput.files[0]);
+                    }
+                }
+
+                const now = new Date();
+                const dateStr = `${now.getDate().toString().padStart(2, '0')}/${(now.getMonth()+1).toString().padStart(2, '0')}/${now.getFullYear()} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+
+                const newReviewData = {
+                    name: name,
+                    channel: channel,
+                    comment: comment,
+                    rating: currentRating,
+                    date: dateStr,
+                    photoUrl: photoUrl,
+                    evidence: evidenceUrl,
+                    timestamp: db ? firebase.firestore.FieldValue.serverTimestamp() : new Date()
+                };
+
+                if (db) {
+                    await db.collection("reviews").add(newReviewData);
+                    showToast("ขอบคุณสำหรับรีวิวค่ะ 🫶🏻", "fa-check-circle");
+                } else {
+                    reviewsData.unshift(newReviewData);
+                    renderReviewsList();
+                    showToast("ขอบคุณสำหรับรีวิวค่ะ 🫶🏻 (โหมดจำลอง)", "fa-check-circle");
+                }
+
+                // ล้างค่าในฟอร์มหลังส่งสำเร็จ
+                document.getElementById('reviewName').value = '';
+                document.getElementById('reviewChannel').value = '';
+                document.getElementById('reviewComment').value = '';
+                if (photoInput) {
+                    photoInput.value = '';
+                    previewReviewPhoto(photoInput);
+                }
+                fileInput.value = '';
+                setRating(0);
+                closeReviewModal();
+            } catch (error) {
+                console.error("Error submitting review:", error);
+                showToast("เกิดข้อผิดพลาดในการส่งข้อมูล กรุณาลองใหม่ค่ะ", "fa-times-circle");
+            } finally {
+                resetSubmitButton();
+            }
+        }
+
+
+        let isAdminLoggedIn = false;
+        let editingReviewIndex = null;
+        let editRatingValue = 0;
+
+        function openAdminLoginModal() {
+            if (isAdminLoggedIn) {
+                isAdminLoggedIn = false;
+                renderReviewsList();
+                showToast("ออกจากโหมดแอดมินแล้วค่ะ", "fa-lock");
+                return;
+            }
+            const input = document.getElementById('adminPassInput');
+            if (input) input.value = '';
+            document.getElementById('adminLoginModal').classList.add('active');
+            setTimeout(() => { if (input) input.focus(); }, 100);
+        }
+
+        function closeAdminLoginModal() {
+            document.getElementById('adminLoginModal').classList.remove('active');
+        }
+
+        function verifyAdminLogin() {
+            const input = document.getElementById('adminPassInput');
+            const entered = input ? input.value : '';
+            if (!ADMIN_PASSWORD || ADMIN_PASSWORD === "change-me-1234") {
+                showToast("กรุณาเปลี่ยนรหัสผ่าน ADMIN_PASSWORD ในโค้ดก่อนใช้งานค่ะ", "fa-exclamation-circle");
+                return;
+            }
+            if (entered === ADMIN_PASSWORD) {
+                isAdminLoggedIn = true;
+                closeAdminLoginModal();
+                renderReviewsList();
+                showToast("เข้าสู่โหมดแอดมินสำเร็จค่ะ ✨", "fa-unlock");
+            } else {
+                showToast("รหัสผ่านแอดมินไม่ถูกต้องค่ะ", "fa-times-circle");
+            }
+        }
+
+        function setEditRating(rating) {
+            editRatingValue = rating;
+            const stars = document.querySelectorAll('#editStarSelection i');
+            stars.forEach((star, index) => {
+                if (index < rating) {
+                    star.classList.remove('text-gray-300');
+                    star.classList.add('text-yellow-400', 'drop-shadow-sm');
+                } else {
+                    star.classList.remove('text-yellow-400', 'drop-shadow-sm');
+                    star.classList.add('text-gray-300');
+                }
+            });
+        }
+
+        function openEditReviewModal(index) {
+            if (!isAdminLoggedIn) {
+                showToast("กรุณาเข้าสู่ระบบแอดมินก่อนค่ะ", "fa-lock");
+                return;
+            }
+            const review = reviewsData[index];
+            if (!review) return;
+            editingReviewIndex = index;
+            document.getElementById('editReviewName').value = review.name || '';
+            document.getElementById('editReviewChannel').value = review.channel || '';
+            document.getElementById('editReviewComment').value = review.comment || '';
+            setEditRating(review.rating || 5);
+            document.getElementById('editReviewModal').classList.add('active');
+        }
+
+        function closeEditReviewModal() {
+            editingReviewIndex = null;
+            document.getElementById('editReviewModal').classList.remove('active');
+        }
+
+        async function saveEditedReview() {
+            if (!isAdminLoggedIn || editingReviewIndex === null) return;
+            const review = reviewsData[editingReviewIndex];
+            if (!review) return;
+
+            const name = document.getElementById('editReviewName').value.trim();
+            const channel = document.getElementById('editReviewChannel').value.trim();
+            const comment = document.getElementById('editReviewComment').value.trim();
+
+            if (!name || !channel || !comment || editRatingValue === 0) {
+                showToast("กรุณากรอกข้อมูลให้ครบถ้วนค่ะ", "fa-exclamation-circle");
+                return;
+            }
+
+            const updatedFields = {
+                name: name,
+                channel: channel,
+                comment: comment,
+                rating: editRatingValue
+            };
+
+            if (db && review.id) {
+                try {
+                    await db.collection("reviews").doc(review.id).update(updatedFields);
+                    showToast("แก้ไขรีวิวเรียบร้อยแล้วค่ะ ✨", "fa-check-circle");
+                    closeEditReviewModal();
+                } catch (err) {
+                    console.error("Error updating review:", err);
+                    showToast("แก้ไขรีวิวไม่สำเร็จค่ะ", "fa-times-circle");
+                }
+            } else {
+                reviewsData[editingReviewIndex] = { ...review, ...updatedFields };
+                renderReviewsList();
+                showToast("แก้ไขรีวิวเรียบร้อยแล้วค่ะ (โหมดจำลอง)", "fa-check-circle");
+                closeEditReviewModal();
+            }
+        }
+
+        async function deleteReview(index) {
+            if (!isAdminLoggedIn) {
+                showToast("กรุณาเข้าสู่ระบบแอดมินก่อนค่ะ", "fa-lock");
+                return;
+            }
+            const review = reviewsData[index];
+            if (!review) return;
+            if (!confirm(`ยืนยันการลบรีวิวของคุณ "${review.name}" ใช่ไหมคะ?`)) return;
+
+            if (db && review.id) {
+                try {
+                    await db.collection("reviews").doc(review.id).delete();
+                    showToast("ลบรีวิวเรียบร้อยแล้วค่ะ", "fa-trash");
+                } catch (err) {
+                    console.error("Error deleting review:", err);
+                    showToast("ลบรีวิวไม่สำเร็จค่ะ", "fa-times-circle");
+                }
+            } else {
+                reviewsData.splice(index, 1);
+                renderReviewsList();
+                showToast("ลบรีวิวเรียบร้อยแล้วค่ะ (โหมดจำลอง)", "fa-trash");
+            }
+        }
+
+        function renderReviewsList() {
+            const container = document.getElementById('reviewsListContainer');
+            if (!container) return;
+
+            const adminBadge = isAdminLoggedIn
+                ? `<div class="mb-3 px-3 py-2 rounded-xl bg-[#FFF0F9] border border-[#FFDEF6] flex items-center justify-between text-[11px]">
+                       <span class="font-bold text-[#D870B8]"><i class="fas fa-user-shield mr-1"></i> กำลังใช้งานโหมดแอดมิน</span>
+                       <button onclick="openAdminLoginModal()" class="text-[#A89599] underline font-semibold">ออกจากระบบ</button>
+                   </div>`
+                : '';
+
+            container.innerHTML = adminBadge + '<h3 class="text-sm font-bold text-[#7A6669] mb-3 px-1"><i class="fas fa-comment-dots text-pink-300 mr-1"></i> รีวิวทั้งหมดจากลูกค้า</h3>';
+
+            if (reviewsData.length === 0) {
+                container.innerHTML += '<div class="text-center text-xs text-[#A89599] py-6 bg-white rounded-2xl border border-[#FFF0F4]">ยังไม่มีรีวิวค่ะ เป็นคนแรกที่รีวิวให้ทางร้านได้น้าคับ ✨</div>';
+                return;
+            }
+
+            reviewsData.forEach((review, index) => {
+                let starsHtml = '';
+                for (let i = 0; i < 5; i++) {
+                    if (i < review.rating) {
+                        starsHtml += '<i class="fas fa-star text-yellow-400 text-[10px] mr-0.5 drop-shadow-sm"></i>';
+                    } else {
+                        starsHtml += '<i class="fas fa-star text-gray-200 text-[10px] mr-0.5"></i>';
+                    }
+                }
+
+                const imgSrc = review.photoUrl || review.evidence;
+                const photoHtml = imgSrc
+                    ? `<div class="mt-2.5"><img src="${imgSrc}" alt="Review Photo" class="w-full h-36 object-cover rounded-xl border border-[#FFF0F4] shadow-sm"></div>`
+                    : '';
+
+                const reviewHtml = `
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-[#FFF0F4] mb-3 relative overflow-hidden">
+                        <div class="flex justify-between items-start mb-1.5">
+                            <div>
+                                <div class="font-bold text-[#7A6669] text-[13px] flex items-center gap-1.5">
+                                    <div class="w-6 h-6 rounded-full bg-[#FFE6EE] flex items-center justify-center text-[#E07A93] text-[10px]">
+                                        <i class="fas fa-user"></i>
+                                    </div>
+                                    ${review.name}
+                                </div>
+                                <div class="text-[10px] text-[#A89599] mt-1 ml-7 bg-[#FFF9FB] inline-block px-2 py-0.5 rounded-md border border-[#FFF0F4]">
+                                    สินค้า: <span class="font-semibold">${review.channel}</span>
+                                </div>
+                            </div>
+                            <div class="text-[9px] text-[#B899A0] font-medium bg-[#FFF5F8] px-2 py-1 rounded-lg">${review.date}</div>
+                        </div>
+                        <div class="ml-7 my-1 flex items-center bg-[#FFF9FB] w-max px-2.5 py-0.5 rounded-full border border-[#FFF0F4]">
+                            ${starsHtml}
+                        </div>
+                        <p class="text-xs text-[#7A6669] ml-7 mt-2 leading-relaxed bg-[#FAFAFA] p-2.5 rounded-xl border border-[#F2EEEE]">${review.comment}</p>
+                        ${photoHtml ? `<div class="ml-7">${photoHtml}</div>` : ''}
+                        ${isAdminLoggedIn ? `
+                            <div class="ml-7 mt-2.5 flex justify-end gap-2">
+                                <button onclick="openEditReviewModal(${index})" class="px-2.5 py-1 rounded-lg bg-[#FFF5FB] text-[#D870B8] border border-[#FFDEF6] text-[10px] font-bold active:scale-95 transition-transform">
+                                    <i class="fas fa-edit mr-1"></i> แก้ไข
+                                </button>
+                                <button onclick="deleteReview(${index})" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-400 border border-red-100 text-[10px] font-bold active:scale-95 transition-transform">
+                                    <i class="fas fa-trash mr-1"></i> ลบ
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+                container.innerHTML += reviewHtml;
+            });
+        }
+
+        function renderListItems(items) {
+            items.forEach(item => {
+                const listItem = document.createElement('div');
+                listItem.className = 'list-item';
+
+                if (item.link) {
+                    listItem.style.cursor = 'pointer';
+                    listItem.onclick = () => window.open(item.link, '_blank');
+                    listItem.onmouseover = () => listItem.style.background = '#FFF5FB';
+                    listItem.onmouseout = () => listItem.style.background = '#FFFFFF';
+                }
+
+                let actionButton = '';
+                if (item.link) {
+                    actionButton = `
+                        <div class="text-[#D870B8] opacity-70 flex-shrink-0 text-sm pl-2 flex items-center self-center">
+                            <i class="fas fa-chevron-right"></i>
+                        </div>
+                    `;
+                } else {
+                    actionButton = `
+                        <button class="copy-btn whitespace-nowrap flex-shrink-0 self-center" onclick="copyToClipboard('${item.number}', event)">
+                            คัดลอก
+                        </button>
+                    `;
+                }
+
+                let detailHtml = item.detail ? `<div class="mt-1.5"><span class="text-[11px] text-[#A89599] font-medium bg-[#FFF9FB] px-2.5 py-0.5 rounded-full inline-block border border-[#FFDEF6]">${item.detail}</span></div>` : '';
+
+                listItem.innerHTML = `
+                    <div class="w-full">
+                        <div class="text-[10px] text-[#A89599] font-bold mb-1 uppercase tracking-wider">${item.label}</div>
+                        <div class="flex items-center justify-between gap-2 min-h-[30px]">
+                            <div class="number-text break-words flex-grow leading-tight flex items-center text-sm font-bold text-[#7A6669]">${item.number}</div>
+                            ${actionButton}
+                        </div>
+                        ${detailHtml}
+                    </div>
+                `;
+                listContainer.appendChild(listItem);
+            });
+        }
+
+        function closeDetail() { detailView.classList.remove('active'); }
+
+        function copyToClipboard(text, event) {
+            if (event) event.stopPropagation();
+            const el = document.createElement('textarea');
+            el.value = text;
+            el.setAttribute('readonly', '');
+            el.style.position = 'absolute';
+            el.style.left = '-9999px';
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            showToast("คัดลอกข้อมูลเรียบร้อยแล้วค่ะ ✨", "fa-check-circle");
+        }
+
+        const particles = ['🍰', '🍓', '🍧', '🍡', '🧁', '🌸', '✨'];
+        function spawnParticle() {
+            const drop = document.createElement('div');
+            drop.className = 'cafe-drop';
+            drop.textContent = particles[Math.floor(Math.random() * particles.length)];
+            drop.style.left = (Math.random() * 92 + 4) + 'vw';
+            const duration = Math.random() * 5 + 6;
+            drop.style.animationDuration = duration + 's';
+            drop.style.fontSize = (Math.random() * 8 + 14) + 'px';
+            document.body.appendChild(drop);
+            setTimeout(() => { drop.remove(); }, duration * 1000);
+        }
+
+        function updateClock() {
+            const now = new Date();
+            let hours = now.getHours();
+            let minutes = now.getMinutes();
+            hours = hours < 10 ? '0' + hours : hours;
+            minutes = minutes < 10 ? '0' + minutes : minutes;
+            const clockTimeEl = document.getElementById('clockTime');
+            if (clockTimeEl) {
+                clockTimeEl.textContent = `${hours}:${minutes}`;
+            } else {
+                clockElement.innerHTML = `<i id="adminStarTrigger" onclick="openAdminLoginModal()" title="Admin" class="far fa-star text-pink-300 mr-1.5 cursor-pointer"></i><span id="clockTime">${hours}:${minutes}</span>`;
+            }
+        }
+
+        window.onload = () => {
+            applyThemeConfig();
+            applyBackground();
+            const coverImg = document.getElementById('coverImg');
+            if (coverImg && WIDGET_COVER_URL) {
+                coverImg.src = WIDGET_COVER_URL;
+            }
+            initAppGrid();
+            updateClock();
+            initFirebaseReviews();
+
+            setInterval(updateClock, 10000);
+            setInterval(spawnParticle, 1200);
+
+            const startAutoMusic = () => {
+                if (!isPlaying) {
+                    bgMusic.play().catch(() => console.log("รออนุญาตเล่นเสียง..."));
+                }
+            };
+            document.addEventListener('click', startAutoMusic, { once: true });
+            document.addEventListener('touchstart', startAutoMusic, { once: true });
+        };
+    </script>
+</body>
+</html>
